@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, maximum-scale=1.0" />
+  <title>Assignment 6: Talking to the Web!</title>
+  <link href="style.css" rel="stylesheet" type="text/css" />
+  <style>
+    .code-box { border: 1px solid #ddd; border-radius: 12px; padding: 12px 14px; background: #f8f9fb; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; white-space: pre; overflow: auto; max-width: 900px; }
+    figure { margin: 22px 0; }
+    figure img, figure video { max-width: min(100%, 900px); height: auto; display: block; object-fit: contain; }
+    figcaption { margin-top: 8px; max-width: 900px; }
+    section { max-width: 900px; }
+    .placeholder { border: 2px dashed #aab5c3; background: #f8f9fb; border-radius: 8px; padding: 18px; max-width: 850px; }
+    .note { color: #555; }
+    table { border-collapse: collapse; margin: 12px 0 18px; max-width: 900px; }
+    th, td { border: 1px solid #d2d8de; text-align: left; padding: 8px 12px; vertical-align: top; }
+    a.project-link { display:inline-block; padding:12px 18px; background:#176f78; color:white; text-decoration:none; border-radius:8px; font-weight:600; }
+    a.project-link:hover { background:#0e555d; }
+    @media(max-width: 600px) { th, td { padding: 6px; } }
+  </style>
+</head>
+<body>
+  <h1>Assignment 6: Talking to the Web!</h1>
+  <p>This project creates a two-way connection between an Arduino UNO R3 and a p5.js webpage using WebSerial. A physical linear potentiometer moves a slider on the webpage, and a physical push button changes the webpage's background color. In the other direction, a button on the webpage turns a real LED on and off.</p>
+
+  <h2>Drawing / Schematic</h2>
+  <figure>
+    <img src="A6/A6_drawing.png" alt="Arduino schematic with a potentiometer, push button and LED" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+    <div class="placeholder" style="display:none">Add the file <code>A6/A6_drawing.png</code> to display the drawing.</div>
+    <figcaption><strong>Figure 1. Circuit drawing.</strong> Arduino A5 reads the linear potentiometer's output, D2 reads the push button, and D9 controls the LED. The linear potentiometer uses 5V and GND, and the button and LED share the Arduino ground.</figcaption>
+  </figure>
+
+  <h2>Physical Circuit</h2>
+  <figure>
+    <img src="A6/circuitphoto.jpg" alt="Photo of the Arduino, linear potentiometer, button and LED on the breadboard" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+    <div class="placeholder" style="display:none">Add the file <code>A6/circuitphoto.jpg</code> to display the physical circuit photo.</div>
+    <figcaption><strong>Figure 2. Circuit photograph.</strong> The assembled circuit connects a linear potentiometer, a push button, and a current-limited LED to the Arduino UNO R3.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Components, Connections, and Calculations</h2>
+    <table>
+      <thead><tr><th>Component</th><th>Connections / reason</th></tr></thead>
+      <tbody>
+        <tr><td>Linear potentiometer</td><td>End terminals to Arduino 5V and GND; middle (wiper) terminal to A5. <code>analogRead(A5)</code> gives a 10-bit value between 0 and 1023.</td></tr>
+        <tr><td>Push button</td><td>D2 to GND. <code>INPUT_PULLUP</code> enables the Arduino's internal pull-up resistor; pressing the button reads LOW.</td></tr>
+        <tr><td>LED</td><td>D9 &rarr; 220 &Omega; series resistor &rarr; LED anode (+); LED cathode (&minus;) &rarr; GND. The resistor limits the LED current.</td></tr>
+        <tr><td>Serial connection</td><td>Arduino and webpage communicate at <strong>9600 baud</strong>. Each sensor message has the form <code>potValue,buttonState</code> followed by a newline; the webpage sends <code>H</code> or <code>L</code> for LED control.</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Analog input:</strong> The Arduino UNO's 10-bit analog-to-digital converter produces readings from 0 to 1023. With a 5V reference, a voltage can be estimated by <code>V &asymp; analogRead(A5) &times; 5 / 1023</code>. The webpage maps that sensor range to x = 60 through x = 540 pixels. For example, a reading of about 512 puts the thumb near the middle.</p>
+    <p><strong>LED current:</strong> For a red LED with an estimated forward voltage of 2.0V, the 220 &Omega; resistor gives <code>I &asymp; (5.0 - 2.0) / 220 = 0.0136 A = 13.6 mA</code>, within the normal operating range for a small LED. Actual current varies with the LED and board voltage.</p>
+    <p><strong>Button input:</strong> The internal pull-up holds D2 HIGH while the button is released; when pressed it connects D2 to GND. The internal resistor limits current without an external pull-up resistor.</p>
+  </section>
+
+  <h2>Arduino Firmware</h2>
+  <p class="note">The following code reads the two physical inputs and listens for website LED commands. Additional comments are included for documentation; the control behavior matches the previously developed A6 sketch.</p>
+  <pre class="code-box"><code>// Assign analog input A5 to the linear potentiometer.
+const int potentiometerPin = A5;
+
+// Assign digital input D2 to the push button.
+const int buttonPin = 2;
+
+// Assign digital output D9 to the LED.
+const int ledPin = 9;
+
+// Record the previous time sensor data was sent.
+unsigned long lastSent = 0;
+
+// Initialize USB communication, the button input, and the LED output.
+void setup() {
+  // Start USB serial communication at 9600 baud.
+  Serial.begin(9600);
+
+  // Configure the button input with an internal pull-up resistor.
+  pinMode(buttonPin, INPUT_PULLUP);
+
+  // Configure D9 as a low-impedance output for the LED.
+  pinMode(ledPin, OUTPUT);
+
+  // Make sure the LED is off when the board powers up.
+  digitalWrite(ledPin, LOW);
+}
+
+// Repeatedly process website commands and report physical inputs.
+void loop() {
+  // Check whether the website has sent a command.
+  if (Serial.available() &gt; 0) {
+    // Read one command character from the website.
+    char command = Serial.read();
+
+    // Turn the LED on when the website sends H.
+    if (command == &#x27;H&#x27;) {
+      // Apply 5 V to the LED circuit on D9.
+      digitalWrite(ledPin, HIGH);
+    }
+
+    // Turn the LED off when the website sends L.
+    if (command == &#x27;L&#x27;) {
+      // Apply 0 V to the LED circuit on D9.
+      digitalWrite(ledPin, LOW);
+    }
+  }
+
+  // Send the input readings approximately every 30 milliseconds.
+  if (millis() - lastSent &gt;= 30) {
+    // Remember the time of this update.
+    lastSent = millis();
+
+    // Read the potentiometer&#x27;s 10-bit ADC value, from 0 to 1023.
+    int potentiometerValue = analogRead(potentiometerPin);
+
+    // Convert the active-low button input to 1 for pressed and 0 for released.
+    int pressed = (digitalRead(buttonPin) == LOW) ? 1 : 0;
+
+    // Send the analog sensor value as readable text.
+    Serial.print(potentiometerValue);
+
+    // Separate the two readings with a comma.
+    Serial.print(&#x27;,&#x27;);
+
+    // Send the button state and finish the line.
+    Serial.println(pressed);
+  }
+}
+</code></pre>
+
+  <h2>Webpage Interaction (p5.js)</h2>
+  <p>The webpage uses <code>setup()</code> to initialize the canvas and controls, <code>draw()</code> to display live sensor data, and WebSerial to exchange messages with the Arduino.</p>
+  <p><a class="project-link" href="A6/New%20folder/a6_interactive.html">Open the Interactive Project</a></p>
+  <p>Source file: <a href="A6/New%20folder/sketch.js">sketch.js</a> (the JavaScript code used by the interactive webpage).</p>
+  <pre class="code-box"><code>// Store the p5.webserial connection to the Arduino.
+let serialPort;
+
+// Store the website&#x27;s serial connection button.
+let connectButton;
+
+// Store the website&#x27;s physical LED control button.
+let ledButton;
+
+// Store the latest 10-bit potentiometer reading.
+let potentiometerValue = 0;
+
+// Store whether the physical button is currently pressed.
+let buttonDown = false;
+
+// Store the last LED state requested by the website.
+let ledOn = false;
+
+// Initialize the p5 canvas, WebSerial connection, and website buttons.
+function setup() {
+  // Create a custom display area for the slider and sensor state.
+  createCanvas(600, 320).parent(&#x27;canvas-holder&#x27;);
+
+  // Use a clear, readable font for the interface.
+  textFont(&#x27;Arial&#x27;);
+
+  // Create a WebSerial object using the p5.webserial library.
+  serialPort = createSerial();
+
+  // Add a button that asks the user to select a serial port.
+  connectButton = createButton(&#x27;Connect Arduino&#x27;);
+
+  // Place the connection button in the webpage&#x27;s controls area.
+  connectButton.parent(&#x27;controls&#x27;);
+
+  // Open the serial port only after the user clicks Connect.
+  connectButton.mousePressed(connectArduino);
+
+  // Add a separate button that controls the physical LED.
+  ledButton = createButton(&#x27;Turn LED ON&#x27;);
+
+  // Place the LED button next to the Connect button.
+  ledButton.parent(&#x27;controls&#x27;);
+
+  // Send a new LED command when the user clicks the button.
+  ledButton.mousePressed(toggleLed);
+}
+
+// Refresh sensor values and render the live user interface.
+function draw() {
+  // Process incoming readings when a WebSerial port is open.
+  if (serialPort &amp;&amp; serialPort.opened()) {
+    // Read a complete comma-separated data line from Arduino.
+    let record = serialPort.readUntil(&#x27;\n&#x27;);
+
+    // Process all complete lines received since the previous frame.
+    while (record.length &gt; 0) {
+      // Split the sensor value and button status at the comma.
+      let fields = record.trim().split(&#x27;,&#x27;);
+
+      // Ignore any incomplete or unexpected lines.
+      if (fields.length === 2) {
+        // Convert the transmitted potentiometer value into a number.
+        let incomingPot = Number(fields[0]);
+
+        // Convert the transmitted button state into a number.
+        let incomingButton = Number(fields[1]);
+
+        // Only accept numbers within the expected Arduino ranges.
+        if (Number.isInteger(incomingPot) &amp;&amp; incomingPot &gt;= 0 &amp;&amp; incomingPot &lt;= 1023 &amp;&amp; (incomingButton === 0 || incomingButton === 1)) {
+          // Update the displayed potentiometer value.
+          potentiometerValue = incomingPot;
+
+          // Change the page state based on the physical button.
+          buttonDown = incomingButton === 1;
+        }
+      }
+
+      // Attempt to read the next complete sensor record.
+      record = serialPort.readUntil(&#x27;\n&#x27;);
+    }
+  }
+
+  // Change the background when the physical button is pressed.
+  background(buttonDown ? &#x27;#184B58&#x27; : &#x27;#192537&#x27;);
+
+  // Draw the webpage title.
+  fill(&#x27;#FFFFFF&#x27;);
+
+  // Use a large title font.
+  textSize(25);
+
+  // Draw the project name.
+  text(&#x27;Physical Slider Controller&#x27;, 35, 50);
+
+  // Show whether the Arduino is connected.
+  textSize(14);
+
+  // Draw the connection status near the title.
+  text(serialPort &amp;&amp; serialPort.opened() ? &#x27;Arduino connected&#x27; : &#x27;Not connected&#x27;, 35, 78);
+
+  // Draw the slider&#x27;s inactive track.
+  noStroke();
+
+  // Use a muted color for the track.
+  fill(&#x27;#506A7A&#x27;);
+
+  // Draw a horizontal track from x = 60 to x = 540.
+  rect(60, 127, 480, 14, 7);
+
+  // Map the 0–1023 sensor reading into an on-screen x-coordinate.
+  let sliderX = map(potentiometerValue, 0, 1023, 60, 540);
+
+  // Set the filled part of the slider to cyan.
+  fill(&#x27;#55E0CB&#x27;);
+
+  // Show how far the physical potentiometer has moved.
+  rect(60, 127, sliderX - 60, 14, 7);
+
+  // Set the slider thumb color to white.
+  fill(&#x27;#FFFFFF&#x27;);
+
+  // Draw the moving slider thumb.
+  circle(sliderX, 134, 30);
+
+  // Draw the numeric potentiometer reading below the slider.
+  textSize(17);
+
+  // Display the ADC value and the possible ADC range.
+  text(&#x27;Potentiometer: &#x27; + potentiometerValue + &#x27; / 1023&#x27;, 60, 195);
+
+  // Indicate when the physical button is pressed.
+  text(&#x27;Physical button: &#x27; + (buttonDown ? &#x27;PRESSED&#x27; : &#x27;RELEASED&#x27;), 60, 237);
+
+  // Show the current LED command selected on the webpage.
+  text(&#x27;LED command: &#x27; + (ledOn ? &#x27;ON&#x27; : &#x27;OFF&#x27;), 60, 276);
+}
+
+// Let the user authorize and open an Arduino serial connection.
+function connectArduino() {
+  // Check whether the browser supports WebSerial.
+  if (!navigator.serial) {
+    // Explain that a compatible browser and secure page are required.
+    alert(&#x27;WebSerial requires a compatible browser such as desktop Chrome or Edge over HTTPS or localhost.&#x27;);
+
+    // Stop because no serial connection can be made.
+    return;
+  }
+
+  // Open the user&#x27;s selected Arduino port at the firmware baud rate.
+  serialPort.open(9600);
+}
+
+// Send an on/off command to the physical LED.
+function toggleLed() {
+  // Do not attempt to transmit if the Arduino is not connected.
+  if (!serialPort || !serialPort.opened()) {
+    // Leave the function without changing the LED state.
+    return;
+  }
+
+  // Reverse the state requested for the physical LED.
+  ledOn = !ledOn;
+
+  // Send ASCII H for on or L for off through WebSerial.
+  serialPort.print(ledOn ? &#x27;H&#x27; : &#x27;L&#x27;);
+
+  // Update the website button to show the next available action.
+  ledButton.html(ledOn ? &#x27;Turn LED OFF&#x27; : &#x27;Turn LED ON&#x27;);
+}
+
+// Allow the keyboard to control the Arduino LED.
+function keyPressed() {
+  // Also allow the spacebar to control the physical LED.
+  if (key === &#x27; &#x27;) {
+    // Send the same command as the on-screen LED button.
+    toggleLed();
+
+    // Prevent the spacebar from scrolling the page.
+    return false;
+  }
+}
+</code></pre>
+
+  <h2>Operation Demo</h2>
+  <figure>
+    <video controls loop muted playsinline preload="metadata" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <source src="A6/A6_demo.mp4" type="video/mp4" onerror="this.parentElement.style.display='none';this.parentElement.nextElementSibling.style.display='block';" />
+      Your browser does not support HTML5 video.
+    </video>
+    <div class="placeholder" style="display:none">Add the file <code>A6/A6_demo.mp4</code> to display the demonstration video.</div>
+    <figcaption><strong>Figure 3. Circuit and webpage demonstration.</strong> The physical potentiometer moves the on-screen slider, the physical button changes the visual interface, and the webpage LED control sends a command back to the Arduino.</figcaption>
+  </figure>
+
+  <p><a href="index.html">Back to all assignments</a></p>
+</body>
+</html>

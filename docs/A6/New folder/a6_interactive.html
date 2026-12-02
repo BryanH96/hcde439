@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A6 — Physical Slider Controller</title>
+  <!-- Load p5.js for the required setup() and draw() functions. -->
+  <script src="https://cdn.jsdelivr.net/npm/p5@1/lib/p5.min.js"></script>
+  <!-- Load the p5.webserial library to exchange data with Arduino. -->
+  <script src="https://unpkg.com/@gohai/p5.webserial@1/libraries/p5.webserial.js"></script>
+  <!-- Load the project's original p5 sketch. -->
+  <script src="sketch.js"></script>
+  <style>
+    body { margin: 0; background: #f0f4f7; font: 16px/1.5 Arial, sans-serif; color: #192537; }
+    main { max-width: 660px; margin: 40px auto; padding: 0 18px; }
+    h1 { font-size: 28px; margin-bottom: 8px; }
+    p { color: #465569; }
+    #controls { display: flex; gap: 10px; margin: 20px 0; }
+    button { padding: 11px 17px; border-radius: 8px; border: 1px solid #bbc8d1; background: white; color: #142b3a; cursor: pointer; font-size: 15px; }
+    button:hover { background: #e1f2ef; }
+    canvas { max-width: 100%; height: auto !important; border-radius: 12px; display: block; }
+    small { color: #526374; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>A6: Physical Slider Controller</h1>
+    <p>Move the physical potentiometer to move the virtual slider. Press the physical button to change the background. Click the LED button (or press Space) to turn the real LED on or off.</p>
+    <div id="controls"></div>
+    <div id="canvas-holder"></div>
+    <p><small>Connect an Arduino UNO by USB, close Arduino Serial Monitor, and click “Connect Arduino.” Use Chrome or Edge on an HTTPS or localhost page.</small></p>
+  </main>
+</body>
+</html>

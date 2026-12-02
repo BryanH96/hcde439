@@ -2,6 +2,7 @@ const BAUD_RATE = 9600; // This should match the baud rate in your Arduino sketc
 const MIN_DIAMETER = 10;
 const MAX_DIAMETER = 40;
 
+let x, y;
 let port, connectBtn; // Declare global variables
 
 function setup() {
@@ -10,6 +11,9 @@ function setup() {
   // Create a canvas that is the size of our browser window.
   // windowWidth and windowHeight are p5 variables
   createCanvas(windowWidth, windowHeight);
+
+  x = width / 2;
+  y = height / 2;
 }
 
 function draw() {
@@ -22,10 +26,12 @@ function draw() {
   let arr = str.trim().split(","); // Trim whitespace and split on commas
 
   // Convert each element to a number and map it to the desired range
-  let x = map(Number(arr[0]), 512, 1023, 0, windowWidth);
-  let y = map(Number(arr[1]), 512, 1023, 0, windowHeight);
+  let x = map(Number(arr[0]), 512, 1023, 0, windowWidth * 0.5, windowWidth * 0.75);
+  let y = map(Number(arr[1]), 512, 1023, 0, windowWidth * 0.5, windowWidth * 0.75);
   let diameter = map(Number(arr[2]), 512, 1023, MIN_DIAMETER, MAX_DIAMETER);
 
+
+  background("teal");
   // Draw a circle using our readings
   circle(x, y, diameter);
 }
