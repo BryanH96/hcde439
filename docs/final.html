@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Potatone: an Arduino DIY musical instrument. HCDE 439 final project documentation." />
+  <title>Final Project: Potatone | HCDE 439</title>
+  <link href="style.css" rel="stylesheet" type="text/css" />
+  <style>
+    :root { --ink:#18242c; --muted:#586a76; --line:#dce3e8; --accent:#11727e; --bg:#f5f8fa; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:#fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; line-height:1.65; }
+    .container { max-width:960px; padding:0 24px; margin:auto; }
+    .topbar { border-bottom:1px solid var(--line); padding:14px 0; }
+    .topbar-inner { display:flex; justify-content:space-between; gap:15px; align-items:center; }
+    .topbar a { color:var(--accent); font-weight:600; text-decoration:none; }
+    .course { font-size:0.9rem; color:var(--muted); }
+    .hero { padding:50px 0 24px; border-bottom:1px solid var(--line); }
+    .eyebrow { letter-spacing:.11em; text-transform:uppercase; font-weight:700; font-size:0.74rem; color:var(--accent); }
+    h1 { font-size:clamp(2.9rem,8vw,5rem); line-height:1.05; margin:8px 0 12px; letter-spacing:-.045em; }
+    .deck { font-size:1.18rem; max-width:780px; color:#31424d; margin-bottom:12px; }
+    .meta { color:var(--muted); margin:0; font-size:0.9rem; }
+    h2 { font-size:1.85rem; line-height:1.25; letter-spacing:-.02em; margin:0 0 15px; }
+    h3 { font-size:1.18rem; line-height:1.35; margin:4px 0 0; }
+    p { margin:10px 0 15px; }
+    section { margin:0; max-width:none; padding:34px 0 8px; }
+    .lead { max-width:830px; }
+    .facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:15px 0 4px; }
+    .fact { border:1px solid var(--line); background:var(--bg); border-radius:10px; padding:12px 15px; }
+    .fact strong { display:block; font-size:1.08rem; margin-bottom:3px; }
+    .fact span { font-size:.88rem; color:var(--muted); }
+    .project-figure { margin:28px 0 42px; width:100%; }
+    .figure-top { margin:0 0 13px; }
+    .project-figure img { max-width:900px; width:100%; height:auto; display:block; object-fit:contain; border-radius:6px; border:1px solid var(--line); background:#f3f6f8; }
+    figcaption { max-width:900px; margin-top:10px; color:var(--muted); font-size:.94rem; line-height:1.6; }
+    .callout { border-left:3px solid var(--accent); background:#eff7f7; padding:12px 16px; border-radius:0 8px 8px 0; margin:18px 0; }
+    .table-wrap { overflow-x:auto; width:100%; }
+    table { width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:.94rem; }
+    th { background:#ecf2f4; text-align:left; font-size:.85rem; }
+    td,th { border:1px solid var(--line); padding:10px 12px; vertical-align:top; }
+    .code-box { background:#f4f6f8; color:#1c2b33; border:1px solid #d7dee4; border-radius:10px; padding:17px; font:13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space:pre; overflow:auto; max-width:100%; tab-size:2; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .btn { color:#fff; background:var(--accent); text-decoration:none; display:inline-block; border-radius:7px; padding:9px 13px; font-weight:600; }
+    .process-step { margin:0 0 20px; padding-left:18px; border-left:2px solid var(--line); }
+    .process-step strong { display:block; }
+    .video { width:100%; max-width:900px; border-radius:8px; display:block; background:#16212b; }
+    .video-placeholder { color:var(--muted); font-size:.9rem; }
+    footer { margin-top:35px; padding:25px 0 40px; border-top:1px solid var(--line); color:var(--muted); font-size:.86rem; }
+    footer a, a.link { color:var(--accent); }
+    @media (max-width:650px) { .facts{grid-template-columns:1fr;} .container{padding:0 16px;} .hero{padding:32px 0 20px;} .topbar-inner{align-items:flex-start; flex-direction:column;} }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <span class="course">HCDE 439 · Physical Computing · Autumn 2026</span>
+      <a href="index.html">← Back to class homepage</a>
+    </div>
+  </header>
+  <main class="container">
+    <div class="hero">
+      <span class="eyebrow">Final Project / Interactive Musical Toy</span>
+      <h1>POTATONE</h1>
+      <p class="deck">A low-budget, DIY musical instrument inspired by the Otamatone. Slide to change the pitch, press to make a sound, and watch the LED respond.</p>
+      <p class="meta">Bryan Hu · Arduino UNO R3 · SoftPot · Passive Buzzer</p>
+    </div>
+    <section id="overview">
+      <h2>Project Overview</h2>
+      <p class="lead">I used to own an Otamatone, but it broke. Potatone is my homemade attempt to bring that playful interaction back using simple physical-computing components. Sliding a finger along the SoftPot changes the pitch of a passive buzzer. Pressing a button plays the note, and a red LED lights up while a sound is being made.</p>
+      <div class="facts">
+        <div class="fact"><strong>2 inputs</strong><span>Linear SoftPot and push button</span></div>
+        <div class="fact"><strong>2 outputs</strong><span>Passive buzzer and red LED</span></div>
+        <div class="fact"><strong>440–1400 Hz</strong><span>Pitch range set in Arduino code</span></div>
+      </div>
+      <p>At first, I considered making a motion-activated laser cat toy. I ultimately switched to this instrument idea because I wanted to make something playful, hands-on, and inspired by an object I had enjoyed using.</p>
+    </section>
+    <section id="design-gallery">
+      <h2>Design, Testing, and Final Build</h2>
+      <p>The following five images document the project from schematic to working prototype.</p>
+    <figure class="project-figure" id="schematic">
+      <div class="figure-top"><span class="eyebrow">01 / SCHEMATIC</span><h3>Schematic and wiring diagram</h3></div>
+      <img src="Final/drawing.png" alt="Schematic and wiring diagram" loading="lazy" />
+      <figcaption><strong>Figure 1.</strong> The drawing matches the final circuit: SoftPot wiper to A0; push button to D2; passive buzzer to D12; red LED to D5. The SoftPot uses a 220 Ω series protection resistor and a 100 kΩ pull-down at A0. The buzzer and LED have 330 Ω and 220 Ω series resistors, respectively.</figcaption>
+    </figure>
+    <figure class="project-figure" id="circuit">
+      <div class="figure-top"><span class="eyebrow">02 / CIRCUIT TEST</span><h3>Testing the electronic circuit</h3></div>
+      <img src="Final/circuit_testing.jpg" alt="Testing the electronic circuit" loading="lazy" />
+      <figcaption><strong>Figure 2.</strong> An early breadboard test verified that the SoftPot could change the pitch, the button could trigger sound, and the LED could respond. At this stage the SoftPot and circuit were still loose on the work surface, making changes easier.</figcaption>
+    </figure>
+    <figure class="project-figure" id="first-iteration">
+      <div class="figure-top"><span class="eyebrow">03 / FIRST ITERATION</span><h3>First assembled iteration</h3></div>
+      <img src="Final/first_iteration.jpg" alt="First assembled iteration" loading="lazy" />
+      <figcaption><strong>Figure 3.</strong> I combined the SoftPot, Arduino, button, buzzer, and LED in a compact layout. This helped me identify how the parts could fit together and where the exposed wires needed better organization.</figcaption>
+    </figure>
+    <figure class="project-figure" id="printed-base">
+      <div class="figure-top"><span class="eyebrow">04 / ENCLOSURE DESIGN</span><h3>Custom 3D-printed mounting base</h3></div>
+      <img src="Final/3Dprinted_base.jpg" alt="Custom 3D-printed mounting base" loading="lazy" />
+      <figcaption><strong>Figure 4.</strong> I designed a long base to support the SoftPot and keep the physical interface aligned with the Arduino assembly. The design was prepared for 3D printing so the prototype would feel more like one instrument than separate components.</figcaption>
+    </figure>
+    <figure class="project-figure" id="final-prototype">
+      <div class="figure-top"><span class="eyebrow">05 / FINAL BUILD</span><h3>Final Potatone prototype</h3></div>
+      <img src="Final/final_prototype.jpg" alt="Final Potatone prototype" loading="lazy" />
+      <figcaption><strong>Figure 5.</strong> The completed prototype combines the long SoftPot track with an Arduino UNO R3 and mounted breadboard components. The compact arrangement and tidier cable routing make it easier to handle and demonstrate.</figcaption>
+    </figure>
+    </section>
+    <section id="technical">
+      <h2>Technical Implementation</h2>
+      <h3>Bill of Materials (BOM)</h3>
+      <div class="table-wrap"><table><thead><tr><th>Component</th><th>Qty</th><th>Purpose</th></tr></thead><tbody>
+        <tr><td>ELEGOO / Arduino UNO R3</td><td>1</td><td>Reads inputs and controls sound and light.</td></tr>
+        <tr><td>Spectra Symbol SoftPot linear potentiometer</td><td>1</td><td>Pressure-sensitive position input for pitch.</td></tr>
+        <tr><td>Momentary push button</td><td>1</td><td>Determines when a note plays.</td></tr>
+        <tr><td>Passive buzzer</td><td>1</td><td>Produces variable-frequency sound.</td></tr>
+        <tr><td>Red LED</td><td>1</td><td>Shows when sound is being played.</td></tr>
+        <tr><td>220 Ω resistors</td><td>2</td><td>SoftPot supply protection and LED current limiting.</td></tr>
+        <tr><td>330 Ω resistor</td><td>1</td><td>Series resistor for the buzzer.</td></tr>
+        <tr><td>100 kΩ resistor</td><td>1</td><td>Pulls the SoftPot output to ground when not pressed.</td></tr>
+        <tr><td>Small breadboard and jumper wires</td><td>1 set</td><td>Mounts and connects the circuit.</td></tr>
+        <tr><td>Custom 3D-printed mounting base</td><td>1</td><td>Supports the sensor and organizes the assembly.</td></tr>
+        <tr><td>USB power / data cable</td><td>1</td><td>Powers the Arduino during development and testing.</td></tr>
+      </tbody></table></div>
+      <h3>Wiring and Pin Connections</h3>
+      <div class="table-wrap"><table><thead><tr><th>Component / node</th><th>Connection</th><th>Reason</th></tr></thead><tbody>
+        <tr><td>SoftPot VCC</td><td>Arduino 5 V → 220 Ω → VCC terminal</td><td>Series resistor reduces potential current if the sensor is shorted.</td></tr>
+        <tr><td>SoftPot Vout / wiper</td><td>Arduino A0; also 100 kΩ to GND</td><td>A0 measures the position; the resistor provides a defined idle level.</td></tr>
+        <tr><td>SoftPot GND</td><td>Arduino GND</td><td>Completes the sensor's voltage-divider circuit.</td></tr>
+        <tr><td>Push button</td><td>Arduino D2 ↔ button ↔ GND</td><td>Internal <code>INPUT_PULLUP</code> reads LOW when pressed.</td></tr>
+        <tr><td>Passive buzzer</td><td>Arduino D12 → 330 Ω → buzzer (+); buzzer (−) → GND</td><td><code>tone()</code> produces the selected pitch.</td></tr>
+        <tr><td>Red LED</td><td>Arduino D5 → 220 Ω → LED anode (+); LED cathode (−) → GND</td><td>LED lights when the button is pressed.</td></tr>
+      </tbody></table></div>
+      <h3>How It Works</h3>
+      <p>The SoftPot is a pressure-sensitive linear potentiometer. When a finger presses the strip, the voltage at its wiper changes with position. The Arduino's 10-bit analog-to-digital converter reads this voltage through A0 as a number from 0 to 1023. The program maps the reading linearly to a frequency between <strong>440 and 1400 Hz</strong>. When the user presses the button, <code>INPUT_PULLUP</code> makes D2 read LOW; Arduino then calls <code>tone(12, frequency)</code> and turns on the LED at D5. Releasing the button calls <code>noTone(12)</code> and turns the LED off. The loop repeats about every 10 ms, so the note can change as the finger moves.</p>
+      <div class="callout"><strong>Two-input, two-output interaction:</strong> SoftPot position sets pitch; the push button gates sound. The buzzer provides audio feedback and the LED provides simultaneous visual feedback.</div>
+      <h3>Calculations and Component Choices</h3>
+      <p><strong>Analog conversion:</strong> The UNO R3's A0 input has 10-bit resolution, or 1024 possible levels (0–1023). With its usual 5 V ADC reference, the approximate input voltage is <code>V ≈ analogRead(A0) × 5 / 1023</code>. A sensor reading of 512 corresponds to roughly 2.50 V at A0, although the actual SoftPot circuit may not reach the full ideal range.</p>
+      <p><strong>Frequency mapping:</strong> <code>frequency = map(potValue, 0, 1023, 440, 1400)</code>. At 0, the buzzer receives 440 Hz; at about 512, it receives approximately 920 Hz; at 1023, it receives 1400 Hz. This is a continuous frequency scale, not a fixed set of musical notes.</p>
+      <p><strong>LED resistor:</strong> Using an approximately 2.02 V forward drop for a red LED, a 220 Ω resistor gives <code>I ≈ (5 − 2.02) / 220 = 0.0135 A ≈ 13.5 mA</code>. The real current depends on the LED and Arduino output voltage.</p>
+      <p><strong>SoftPot protection and bias:</strong> The 220 Ω supply resistor limits the approximate worst-case current to <code>5 / 220 ≈ 22.7 mA</code> if the sensor path becomes nearly a short. The 100 kΩ wiper pull-down draws no more than approximately <code>5 / 100000 = 0.05 mA</code> when A0 is near 5 V; it also prevents an unpressed wiper from floating. Actual SoftPot voltages depend on its resistance and the extra resistor network.</p>
+      <p><strong>Buzzer resistor:</strong> The 330 Ω series resistor places an approximate upper bound of <code>5 / 330 ≈ 15.2 mA</code> on current if the buzzer were a zero-ohm load. This is not a measured buzzer current; its actual value depends on impedance and sound frequency.</p>
+      <p><strong>Button input:</strong> With <code>INPUT_PULLUP</code>, D2 is held HIGH when released and is connected to ground when pressed. A typical 20–50 kΩ internal pull-up implies roughly 0.10–0.25 mA flowing through the switch when pressed.</p>
+      <h3>Arduino Firmware</h3>
+      <p>This is the final working logic used for Potatone. I clarified the frequency comment to match the actual <strong>440–1400 Hz</strong> code and added missing line-level documentation comments without changing the control logic.</p>
+      <p><a class="btn" href="Final/Potatone.ino">Download Arduino Sketch (.ino)</a></p>
+      <pre class="code-box"><code>// Set the SoftPot analog input to A0.
+const int potPin = A0;
+
+// Set the push button input to D2.
+const int buttonPin = 2;
+
+// Set the passive buzzer output to D12.
+const int buzzerPin = 12;
+
+// Set the red LED output to D5.
+const int ledPin = 5;
+
+// Run hardware setup once when the Arduino starts.
+void setup() {
+  // Enable the internal pull-up so the released button reads HIGH.
+  pinMode(buttonPin, INPUT_PULLUP);
+
+  // Configure the buzzer pin as an output.
+  pinMode(buzzerPin, OUTPUT);
+
+  // Configure the LED pin as an output.
+  pinMode(ledPin, OUTPUT);
+
+  // Start with the LED turned off.
+  digitalWrite(ledPin, LOW);
+
+  // Open serial communication for debugging at 9600 baud.
+  Serial.begin(9600);
+}
+
+// Continuously read the inputs and update the outputs.
+void loop() {
+  // Read the SoftPot&#x27;s analog voltage as a 0-1023 ADC value.
+  int potValue = analogRead(potPin);
+
+  // Convert the sensor reading into a 440-1400 Hz pitch.
+  int frequency = map(potValue, 0, 1023, 440, 1400);
+
+  // Read the push button&#x27;s digital state.
+  int buttonState = digitalRead(buttonPin);
+
+  // If the button is pressed, its pull-up input reads LOW.
+  if (buttonState == LOW) {
+    // Play the selected frequency on the passive buzzer.
+    tone(buzzerPin, frequency);
+
+    // Light the LED as feedback that the note is playing.
+    digitalWrite(ledPin, HIGH);
+
+  // Otherwise, the user has released the button.
+  } else {
+    // Silence the passive buzzer.
+    noTone(buzzerPin);
+
+    // Turn off the LED when no note is playing.
+    digitalWrite(ledPin, LOW);
+  }
+
+  // Pause briefly to avoid unnecessarily rapid sensor updates.
+  delay(10);
+}
+</code></pre>
+      <h3>Technical Notes</h3>
+      <p>The SoftPot needs physical pressure to make contact, and small changes in hand pressure can introduce jitter. The 100 kΩ resistor stabilizes its idle signal, but the firmware does not include additional smoothing. The custom base supports the sensor, while organizing the wiring makes the complete prototype more reliable and easier to present.</p>
+    </section>
+    <section id="process">
+      <h2>Process and Lessons Learned</h2>
+      <div class="process-step"><strong>1. Finding the concept</strong><p>I originally considered a motion-activated laser cat toy. After thinking about my broken Otamatone, I chose to build a simple, playful instrument instead. This gave the project a familiar interaction to recreate.</p></div>
+      <div class="process-step"><strong>2. Getting the sound to behave</strong><p>I started by connecting the SoftPot to the Arduino and mapping its position to the buzzer's frequency. Lower frequencies sounded unstable in testing, so I adjusted the pitch range upward and settled on 440–1400 Hz. Even small value changes noticeably affected how playable the instrument felt.</p></div>
+      <div class="process-step"><strong>3. Connecting the feedback</strong><p>I added a momentary button so the instrument only makes sound when pressed, and an LED so users can also see when a note is playing. This made the interaction clearer than having a continuously sounding buzzer.</p></div>
+      <div class="process-step"><strong>4. Bringing the prototype together</strong><p>After testing the loose circuit and first assembly, I designed a 3D-printed base to support the long SoftPot strip and keep the electronics together. Cable management was unexpectedly one of the most satisfying parts of the process: a tidier layout made the prototype feel like a finished object rather than a pile of wires.</p></div>
+      <div class="callout"><strong>Lesson learned:</strong> Small technical adjustments make a big difference to the feel of an interaction. Finding a usable frequency range, giving clear feedback, and improving the physical packaging mattered as much as getting the circuit to work.</div>
+    </section>
+    <section id="demo">
+      <h2>Final Demonstration</h2>
+      <p>For the final demo, I tried to play <em>Zelda's Lullaby</em> on Potatone—doing my best not to go out of tune. The performance demonstrates the SoftPot pitch control, push-to-play button, and LED feedback.</p>
+      <figure>
+        <video class="video" controls playsinline preload="metadata" poster="Final/final_prototype.webp" aria-label="Potatone final demonstration video">
+          <source src="Final/demo.mp4" type="video/mp4" />
+          Your browser does not support HTML5 video.
+        </video>
+        <figcaption><strong>Video 1.</strong> Potatone performance of Zelda's Lullaby. Place your final recording at <code>Final/demo.mp4</code> to play it here.</figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer><div class="container">Potatone · Final Project · HCDE 439 · Autumn 2026 &nbsp; | &nbsp; Technical references: <a href="https://docs.arduino.cc/tutorials/uno-rev3/AnalogInput/" target="_blank" rel="noopener">Arduino analog input</a>, <a href="https://www.spectrasymbol.com/articles/how-to-use-a-potentiometer-with-arduino" target="_blank" rel="noopener">Spectra Symbol SoftPot guide</a>.</div></footer>
+</body>
+</html>
